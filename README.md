@@ -1,6 +1,8 @@
 # QuizMate
 
-Flutter Android study app. Current milestone: Supabase email/password login, session routing and logout.
+Flutter Android study app centered on RAG: turn uploaded notes into source-grounded quizzes.
+
+Flutter authentication is implemented. The Render backend foundation is built locally; deployment and Flutter integration are next. See the [progress map and roadmap](docs/ROADMAP.md) and [backend setup and deployment](backend/README.md).
 
 ## Run
 
@@ -26,4 +28,4 @@ Manual checks: empty fields, incorrect password, login, session restoration and 
 
 `lib/core/config` contains launch configuration; `lib/features/auth` contains the authentication service and screens; `lib/features/home` contains the signed-in screen.
 
-Planned: Flask/Gunicorn on Render, Supabase storage and pgvector, Gemini generation and embeddings, interactive quizzes and limited offline JSON caching. These features are not implemented yet.
+`backend/` contains Flask health and Supabase token-verification endpoints, tests and deployment instructions. `render.yaml` configures Render hosting. Document uploads, Supabase storage/pgvector, Gemini embeddings, RAG retrieval and quiz generation, interactive attempts and limited offline JSON caching remain planned.

@@ -54,3 +54,7 @@ app.*.map.json
 *.jks
 *.keystore
 android/key.properties
+
+# Python backend local environments and caches
+**/.venv/
+**/__pycache__/

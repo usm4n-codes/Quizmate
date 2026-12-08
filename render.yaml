@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: quizmate-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 30 --access-logfile -
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: SUPABASE_URL
+        value: https://fuzgzsfjzjxfsnkwzirg.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
