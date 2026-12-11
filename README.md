@@ -1,31 +1,15 @@
-# QuizMate
+# QuizMate local development
 
-Flutter Android study app centered on RAG: turn uploaded notes into source-grounded quizzes.
+Existing Supabase authentication now connects to a local Flask RAG quiz API. Start with [backend setup and phone connection](backend/README.md). Current decisions and outstanding live checks are in [the roadmap](docs/ROADMAP.md).
 
-Flutter authentication is implemented. The Render backend foundation is built locally; deployment and Flutter integration are next. See the [progress map and roadmap](docs/ROADMAP.md) and [backend setup and deployment](backend/README.md).
+Local API -> Supabase Auth/Storage/Postgres -> Gemini embeddings -> scoped vector retrieval -> source-grounded quizzes -> scored attempts.
 
-## Run
-
-Create a test user in Supabase Auth, start an Android device, then run:
+For a shorter Flutter launch command, copy `dev-config.example.json` to `dev-config.json`, fill in your Supabase URL and client publishable key, and run:
 
 ```powershell
-flutter pub get
-flutter run --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+flutter run --debug --dart-define-from-file=dev-config.json
 ```
 
-Use only the client publishable key. Never commit Gemini keys, service-role keys, database passwords or signing credentials.
+Only the client publishable key belongs here; the service-role and Gemini keys go in `backend/.env`.
 
-## Validation
-
-```powershell
-flutter analyze
-flutter test
-```
-
-Manual checks: empty fields, incorrect password, login, session restoration and logout.
-
-## Structure and next steps
-
-`lib/core/config` contains launch configuration; `lib/features/auth` contains the authentication service and screens; `lib/features/home` contains the signed-in screen.
-
-`backend/` contains Flask health and Supabase token-verification endpoints, tests and deployment instructions. `render.yaml` configures Render hosting. Document uploads, Supabase storage/pgvector, Gemini embeddings, RAG retrieval and quiz generation, interactive attempts and limited offline JSON caching remain planned.
+Your laptop must stay running and connected to the same Wi-Fi as the phone. This is local API hosting, not an offline app. Railway deployment comes later.

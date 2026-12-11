@@ -1,10 +1,9 @@
-# QuizMate project guidance
+# QuizMate guidance
 
-- Read `docs/ROADMAP.md` for the current milestone and agreed architecture; update it when status changes.
-- Keep Flutter feature code under `lib/features/` and Python code under `backend/`. Keep the backend small; add modules only when an implemented feature needs them.
-- Use Supabase Auth, Postgres/pgvector and Storage; Flask/Gunicorn on Render; Gemini for RAG embeddings and quiz generation. Do not introduce MongoDB or shared APK API tokens.
-- Follow the API contract in `backend/README.md`: `/api/` routes, JSON responses, `{"error":"message"}` failures. Verify access tokens server-side and enforce ownership on future data routes.
-- Put configuration in environment variables. Never commit access tokens, Gemini keys, privileged Supabase keys or signing credentials.
-- For backend changes, run `python -m unittest discover -s backend -v` from the repository root. For Flutter changes, run `flutter analyze` and `flutter test`.
-- Keep deployment configuration and instructions aligned. Report local tests separately from real Supabase, Render and phone verification.
-- Work in small milestones; avoid speculative abstractions and update the existing documentation rather than creating competing plans.
+- Current direction: local Flask API on the laptop, Flutter Android over Wi-Fi, Railway later. Read docs/ROADMAP.md.
+- Supabase Auth already exists. Verify session access tokens server-side; enforce resource ownership in every data route. No shared APK tokens.
+- RAG is central: PDF/TXT -> overlapping chunks -> Gemini document embeddings -> Supabase pgvector -> subject/user-scoped retrieval -> grounded quizzes with source excerpts -> server-scored attempts.
+- Supabase Storage/Postgres hold durable data. The service-role and Gemini keys belong only in backend/.env or hosting environment variables, never Flutter.
+- Data tables and retrieval RPC are backend-only; preserve RLS, revoked client grants, composite ownership constraints and answer hiding.
+- Flutter features belong under lib/features and Python under backend. Keep changes small and avoid speculative frameworks.
+- Run python -m unittest discover -s backend -v, flutter analyze, and flutter test. Distinguish mocked tests from real Supabase/Gemini and phone checks.

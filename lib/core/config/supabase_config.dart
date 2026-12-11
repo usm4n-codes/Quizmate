@@ -11,7 +11,7 @@ class SupabaseConfig {
     if (url.isEmpty || publishableKey.isEmpty) {
       throw StateError(
         'Provide SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY '
-        'using --dart-define.',
+            'using --dart-define.',
       );
     }
   }

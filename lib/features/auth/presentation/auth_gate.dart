@@ -35,7 +35,9 @@ class _AuthGateState extends State<AuthGate> {
           return const LoginScreen();
         }
 
-        return HomeScreen(email: session.user.email ?? 'QuizMate user');
+        return HomeScreen(
+          email: session.user.email ?? 'QuizMate user',
+        );
       },
     );
   }

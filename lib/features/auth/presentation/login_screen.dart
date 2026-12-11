@@ -51,7 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       setState(() {
         _errorMessage =
-            'Unable to sign in. Check your connection and try again.';
+        'Unable to sign in. Check your connection and try again.';
       });
     } finally {
       if (mounted) {
@@ -109,8 +109,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           if (email.isEmpty) {
                             return 'Enter your email address.';
                           }
-                          if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                              .hasMatch(email)) {
+                          if (!RegExp(
+                            r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                          ).hasMatch(email)) {
                             return 'Enter a valid email address.';
                           }
                           return null;
@@ -168,12 +169,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           child: _isLoading
                               ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
                               : const Text('Sign in'),
                         ),
                       ),
