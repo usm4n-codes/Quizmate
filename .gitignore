@@ -1,4 +1,9 @@
 # Miscellaneous
+.quizmate-backups/
+dev-config.json
+.env
+.venv/
+__pycache__/
 *.class
 *.log
 *.pyc
@@ -47,14 +52,5 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Local credentials and signing files
-.env
-.env.*
-!.env.example
-*.jks
-*.keystore
-android/key.properties
-
-# Python backend local environments and caches
-**/.venv/
-**/__pycache__/
+# Local emulator launch configuration
+dev-config.emulator.json
