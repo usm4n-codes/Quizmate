@@ -27,3 +27,7 @@ Next milestones: real-device verification; processing jobs with retries/idempote
 ## Local verification (2026-12-11)
 
 18 backend unit tests pass with mocked providers. Waitress startup smoke test returned health 200 and protected subjects 401 without a token; the temporary test server was stopped. Flutter analysis has no issues, the quiz-navigation widget test passes, and the Android debug APK builds successfully in the Android Studio project. The APK build used placeholder-free compilation without runtime service configuration and was not installed or tested on a phone. The installed Windows Flutter launcher had an invalid `$git` batch command; a one-command correction restored normal Flutter startup, with its original backed up in the Codex workspace. Real Supabase/Gemini, migration and physical-phone verification remain pending user configuration.
+
+## Light premium UI (2026-12-12)
+
+User reports the local emulator upload, generation and quiz flow worked. Refreshed sign-in and dashboard with a shared light theme, sage accents and consistent typography. Subject Notes/Quizzes tabs now keep Add notes reachable at the bottom; missing-note states lead to upload. Quiz selection, persistent navigation and source-based result review use the same visual system. Seven Flutter tests cover configuration, answer persistence, upload access after scrolling, missing-note guidance and large-text layouts. Fixture previews were rendered and inspected. No real multi-user isolation or Railway deployment verification is claimed.

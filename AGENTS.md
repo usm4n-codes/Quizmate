@@ -7,3 +7,6 @@
 - Data tables and retrieval RPC are backend-only; preserve RLS, revoked client grants, composite ownership constraints and answer hiding.
 - Flutter features belong under lib/features and Python under backend. Keep changes small and avoid speculative frameworks.
 - Run python -m unittest discover -s backend -v, flutter analyze, and flutter test. Distinguish mocked tests from real Supabase/Gemini and phone checks.
+
+- User preference: light premium study UI. Keep upload actions obvious, navigation accessible and typography/spacing consistent.
+- User explicitly requests GitHub commits at meaningful milestones, preserving working versions before redesigns. Use real changes, current timestamps and the established author identity; keep secrets and local configuration excluded.

@@ -1,9 +1,11 @@
 import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/api/quiz_api.dart';
 import 'quiz_screen.dart';
+import 'subject_content.dart';
 
 class SubjectScreen extends StatefulWidget {
   const SubjectScreen({super.key, required this.subject});
@@ -18,6 +20,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
   List<dynamic> _documents = [];
   List<dynamic> _quizzes = [];
   bool _loading = true;
+  int _tab = 0;
   String? _busy;
   String? _error;
   String get _path => '/api/subjects/${widget.subject['id']}';
@@ -153,140 +156,19 @@ class _SubjectScreenState extends State<SubjectScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.subject['name'] as String)),
-    body: RefreshIndicator(
-      onRefresh: () async {
-        if (_busy == null) await _load();
-      },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            'A little practice.\nA deeper understanding.',
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 24),
-          if (_busy != null) ...[
-            const LinearProgressIndicator(),
-            const SizedBox(height: 12),
-            Text(_busy!),
-            const SizedBox(height: 20),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Study material',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _busy == null ? _upload : null,
-                icon: const Icon(Icons.upload_file_rounded),
-                label: const Text('Upload'),
-              ),
-            ],
-          ),
-          const Text('PDF or TXT · up to 5 MiB · selectable text'),
-          const SizedBox(height: 12),
-          if (_loading)
-            const Center(child: CircularProgressIndicator())
-          else if (_error != null) ...[
-            Text(_error!),
-            TextButton(
-              onPressed: _busy == null ? _load : null,
-              child: const Text('Try again'),
-            ),
-          ] else if (_documents.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(20),
-                child: Text(
-                  'Add your first set of notes to start creating source-grounded quizzes.',
-                ),
-              ),
-            )
-          else
-            ..._documents.map(
-              (doc) => Card(
-                child: ListTile(
-                  leading: Icon(
-                    doc['status'] == 'ready'
-                        ? Icons.task_alt_rounded
-                        : Icons.description_outlined,
-                  ),
-                  title: Text(doc['filename'] as String),
-                  subtitle: Text(
-                    doc['status'] == 'ready'
-                        ? '${doc['chunk_count']} passages ready'
-                        : '${doc['status']}: ${doc['error'] ?? 'Refresh to check progress'}',
-                  ),
-                ),
-              ),
-            ),
-          const SizedBox(height: 28),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'What shall we practise?',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Create 5 questions from relevant passages in your notes.',
-                  ),
-                  const SizedBox(height: 18),
-                  TextField(
-                    controller: _focus,
-                    maxLength: 300,
-                    enabled: _busy == null,
-                    decoration: const InputDecoration(
-                      labelText: 'Topic or learning goal',
-                      hintText: 'e.g. Stages of cell division',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed:
-                          _busy == null &&
-                              _documents.any((d) => d['status'] == 'ready')
-                          ? _generate
-                          : null,
-                      icon: const Icon(Icons.auto_awesome_outlined),
-                      label: const Text('Create practice quiz'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
-          Text('Saved quizzes', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          if (!_loading && _quizzes.isEmpty)
-            const Text('Your generated quizzes will appear here.'),
-          ..._quizzes.map(
-            (quiz) => Card(
-              child: ListTile(
-                title: Text(quiz['title'] as String),
-                subtitle: const Text('Open practice quiz'),
-                trailing: const Icon(Icons.arrow_forward),
-                onTap: _busy == null ? () => _open(quiz['id'] as String) : null,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => SubjectContent(
+    name: widget.subject['name'] as String,
+    documents: _documents,
+    quizzes: _quizzes,
+    loading: _loading,
+    busy: _busy,
+    error: _error,
+    tab: _tab,
+    focus: _focus,
+    onTab: (value) => setState(() => _tab = value),
+    onUpload: _upload,
+    onGenerate: _generate,
+    onOpen: _open,
+    onRefresh: _load,
   );
 }
-
