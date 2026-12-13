@@ -132,6 +132,7 @@ void main() {
     }
   });
   testWidgets('Dashboard lays out real subjects on a phone', (tester) async {
+    var uploads = 0;
     await _mount(
       tester,
       HomeContent(
@@ -145,11 +146,14 @@ void main() {
         error: null,
         onRefresh: () async {},
         onAdd: () {},
+        onAddFile: () => uploads++,
         onLogout: () {},
         onOpen: (_) {},
       ),
     );
     expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Add file'));
+    expect(uploads, 1);
     await _snapshot(tester, 'dashboard');
     await tester.scrollUntilVisible(find.text('Cell biology'), 180);
     expect(find.text('Cell biology'), findsOneWidget);
@@ -166,7 +170,7 @@ void main() {
     await _snapshot(tester, 'notes');
     await tester.drag(find.byType(ListView), const Offset(0, -700));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add notes'));
+    await tester.tap(find.text('Add file'));
     expect(uploads, 1);
     expect(tester.takeException(), isNull);
   });
@@ -181,7 +185,7 @@ void main() {
         tester,
         _subject(tab: 1, focus: focus, upload: () => uploads++),
       );
-      await tester.tap(find.text('Add notes to get started'));
+      await tester.tap(find.text('Add file'));
       expect(uploads, 1);
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
       expect(tester.takeException(), isNull);

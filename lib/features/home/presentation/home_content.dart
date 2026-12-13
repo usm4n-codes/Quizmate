@@ -14,6 +14,7 @@ class HomeContent extends StatelessWidget {
     required this.onAdd,
     required this.onLogout,
     required this.onOpen,
+    this.onAddFile,
   });
   final String email;
   final List<dynamic> subjects;
@@ -21,6 +22,7 @@ class HomeContent extends StatelessWidget {
   final String? error;
   final Future<void> Function() onRefresh;
   final VoidCallback onAdd, onLogout;
+  final VoidCallback? onAddFile;
   final void Function(Map<String, dynamic>) onOpen;
 
   @override
@@ -67,6 +69,17 @@ class HomeContent extends StatelessWidget {
           ),
         ),
       ],
+    ),
+    bottomNavigationBar: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+        child: FilledButton.icon(
+          onPressed: saving || loading ? null : onAddFile,
+          icon: const Icon(Icons.upload_file_outlined),
+          label: const Text('Add file'),
+        ),
+      ),
     ),
     body: Center(
       child: ConstrainedBox(

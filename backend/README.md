@@ -79,3 +79,9 @@ Set Railway's service root to `backend`, install `requirements.txt`, and use the
 From the project root: `python -m unittest discover -s backend -v`, `flutter analyze`, `flutter test`. Backend tests mock Supabase/Gemini. Real provider, SQL migration, phone connectivity and cloud deployment require separate live verification.
 
 References: [Gemini embeddings](https://ai.google.dev/api/embeddings), [structured output](https://ai.google.dev/gemini-api/docs/structured-output), [Supabase semantic search](https://supabase.com/docs/guides/ai/semantic-search), [private storage](https://supabase.com/docs/guides/storage/security/access-control).
+
+
+## DOCX uploads
+Apply `migrations/002_docx_uploads.sql` once in the Supabase SQL editor to allow DOCX in the existing private storage bucket. The current development bucket has already been updated through the Storage API. The migration makes this configuration reproducible for another environment; no access policies change.
+
+DOCX paragraphs and tables are extracted using Python ZIP/XML libraries, with no additional dependency. Headers, footers, text boxes and image OCR are not included. DOCX citations use logical page 1 because Word pagination depends on rendering. Legacy `.doc` files are unsupported. The 5 MiB upload and 40-chunk limits remain; expanded ZIP contents are limited to 20 MiB and the document XML to 8 MiB.

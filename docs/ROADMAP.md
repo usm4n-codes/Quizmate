@@ -31,3 +31,10 @@ Next milestones: real-device verification; processing jobs with retries/idempote
 ## Light premium UI (2026-12-12)
 
 User reports the local emulator upload, generation and quiz flow worked. Refreshed sign-in and dashboard with a shared light theme, sage accents and consistent typography. Subject Notes/Quizzes tabs now keep Add notes reachable at the bottom; missing-note states lead to upload. Quiz selection, persistent navigation and source-based result review use the same visual system. Seven Flutter tests cover configuration, answer persistence, upload access after scrolling, missing-note guidance and large-text layouts. Fixture previews were rendered and inspected. No real multi-user isolation or Railway deployment verification is claimed.
+
+
+## Upload usability and DOCX (2026-12-14)
+- Added a persistent Add file action on Home, a subject chooser, direct navigation into newly created subjects, and labeled upload actions on both subject tabs. Upload errors persist for retry.
+- Android uses the unrestricted system picker to avoid provider MIME filtering that greyed out valid files on the tablet. The app validates PDF/TXT/DOCX extensions before reading or uploading. The user confirmed the picker fix on the tablet.
+- DOCX body paragraphs and tables feed the existing chunking/embedding flow; storage uses the Word MIME type. Added migration 002 for the private bucket allowlist. Existing development bucket configuration was updated and verified without changing privacy or the size limit.
+- Validation: 21 backend tests (mocked provider calls), seven Flutter tests and clean analysis. DOCX extraction tests cover paragraphs/tables, uppercase extension, malformed/empty archives and expanded ZIP size limits. Real tablet DOCX upload and quiz generation remain unverified.

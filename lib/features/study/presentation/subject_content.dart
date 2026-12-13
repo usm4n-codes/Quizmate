@@ -34,7 +34,7 @@ class SubjectContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Your study space'),
+      title: const Text('Files & quizzes'),
       actions: [
         IconButton(
           onPressed: busy == null ? onRefresh : null,
@@ -52,43 +52,23 @@ class SubjectContent extends StatelessWidget {
           color: Colors.white,
           border: Border(top: BorderSide(color: StudyStyle.line)),
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (tab == 1) ...[
-              OutlinedButton(
-                onPressed: busy == null ? onUpload : null,
-                child: const Icon(Icons.note_add_outlined),
-              ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: busy != null || loading
-                    ? null
-                    : tab == 0
-                    ? onUpload
-                    : ready
-                    ? onGenerate
-                    : onUpload,
-                icon: Icon(
-                  busy != null
-                      ? Icons.hourglass_top_rounded
-                      : tab == 0 || !ready
-                      ? Icons.add_rounded
-                      : Icons.auto_awesome_outlined,
-                  size: 19,
-                ),
-                label: Text(
-                  busy != null
-                      ? 'Working on it…'
-                      : tab == 0
-                      ? 'Add notes'
-                      : ready
-                      ? 'Create practice quiz'
-                      : 'Add notes to get started',
-                ),
-              ),
+            FilledButton.icon(
+              onPressed: busy == null ? onUpload : null,
+              icon: const Icon(Icons.upload_file_outlined),
+              label: Text(busy == null ? 'Add file' : 'Working on it...'),
             ),
+            if (tab == 1 && ready) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: busy == null && !loading ? onGenerate : null,
+                icon: const Icon(Icons.auto_awesome_outlined),
+                label: const Text('Create practice quiz'),
+              ),
+            ],
           ],
         ),
       ),
@@ -219,14 +199,14 @@ class SubjectContent extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'Good notes. Great starting point.',
+                            'Add a file to this subject',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            'Choose a PDF or text file to build your\npersonal study library.',
+                            'Choose a PDF, Word (.docx) or text file to build your\npersonal study library.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: StudyStyle.muted,
@@ -235,10 +215,10 @@ class SubjectContent extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 15),
-                          const StatusPill('PDF or TXT · up to 5 MiB'),
+                          const StatusPill('PDF, DOCX or TXT · up to 5 MiB'),
                           const SizedBox(height: 12),
                           const Text(
-                            'Tap to choose a file',
+                            'Choose PDF, DOCX or TXT',
                             style: TextStyle(
                               color: StudyStyle.green,
                               fontSize: 13,
@@ -273,7 +253,7 @@ class SubjectContent extends StatelessWidget {
                   const StudyEmpty(
                     icon: Icons.description_outlined,
                     title: 'Your notes belong here',
-                    message: 'Tap Add notes below. Once a file is ready,\nhead to Quizzes to start practising.',
+                    message: 'Tap Add file below. Once a file is ready,\nhead to Quizzes to start practising.',
                   )
                 else
                   ...documents.map(

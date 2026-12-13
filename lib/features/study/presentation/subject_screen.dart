@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -8,8 +9,13 @@ import 'quiz_screen.dart';
 import 'subject_content.dart';
 
 class SubjectScreen extends StatefulWidget {
-  const SubjectScreen({super.key, required this.subject});
+  const SubjectScreen({
+    super.key,
+    required this.subject,
+    this.uploadOnOpen = false,
+  });
   final Map<String, dynamic> subject;
+  final bool uploadOnOpen;
   @override
   State<SubjectScreen> createState() => _SubjectScreenState();
 }
@@ -23,11 +29,17 @@ class _SubjectScreenState extends State<SubjectScreen> {
   int _tab = 0;
   String? _busy;
   String? _error;
+  String? _uploadError;
   String get _path => '/api/subjects/${widget.subject['id']}';
   @override
   void initState() {
     super.initState();
     _load();
+    if (widget.uploadOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _upload();
+      });
+    }
   }
 
   @override
@@ -62,16 +74,31 @@ class _SubjectScreenState extends State<SubjectScreen> {
   }
 
   Future<void> _upload() async {
-    setState(() => _busy = 'Choose your notes…');
+    if (_busy != null) return;
+    setState(() {
+      _uploadError = null;
+      _tab = 0;
+      _busy = 'Choose your notes...';
+    });
     try {
       final selection = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf', 'txt'],
+        // Some Android document providers mislabel PDF/DOCX/TXT MIME types.
+        // Let Android show files, then validate the name before reading/uploading.
+        type: Platform.isAndroid ? FileType.any : FileType.custom,
+        allowedExtensions: Platform.isAndroid ? null : ['pdf', 'txt', 'docx'],
       );
       if (selection.isEmpty || !mounted) return;
       final file = selection.first;
+      final name = file.name.toLowerCase();
+      if (!name.endsWith('.pdf') &&
+          !name.endsWith('.txt') &&
+          !name.endsWith('.docx')) {
+        throw Exception(
+          'This file type is not supported. Choose a PDF, DOCX or TXT file.',
+        );
+      }
       if ((file.lengthSync() ?? 0) > 5 * 1024 * 1024) {
-        throw Exception('Choose a PDF or TXT file smaller than 5 MiB.');
+        throw Exception('Choose a PDF, DOCX or TXT file smaller than 5 MiB.');
       }
       final buffer = BytesBuilder(copy: false);
       await for (final chunk in file.readAsByteStream()) {
@@ -87,11 +114,14 @@ class _SubjectScreenState extends State<SubjectScreen> {
         fileBytes: buffer.takeBytes(),
         filename: file.name,
       );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${file.name} added to this subject.')),
+      );
       await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        setState(() => _uploadError = '$e'.replaceFirst('Exception: ', ''));
         await _load();
       }
     } finally {
@@ -162,7 +192,9 @@ class _SubjectScreenState extends State<SubjectScreen> {
     quizzes: _quizzes,
     loading: _loading,
     busy: _busy,
-    error: _error,
+    error: _uploadError == null
+        ? _error
+        : 'File was not added: $_uploadError. Tap Add file to retry.',
     tab: _tab,
     focus: _focus,
     onTab: (value) => setState(() => _tab = value),

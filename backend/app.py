@@ -149,7 +149,9 @@ def create_app(config=None):
             'status': 'processing', 'embedding_model': app.config['GEMINI_EMBEDDING_MODEL']})
         try:
             store.call('POST', '/storage/v1/object/quizmate-notes/' + path,
-                       content=data, mime='application/pdf' if filename.lower().endswith('.pdf') else 'text/plain')
+                       content=data, mime=('application/pdf' if filename.lower().endswith('.pdf') else
+                             'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                             if filename.lower().endswith('.docx') else 'text/plain'))
             vectors = ai.embed([c['content'] for c in chunks], 'RETRIEVAL_DOCUMENT')
             store.insert('qm_chunks', [c | {'user_id': g.user_id, 'subject_id': subject_id,
                 'document_id': doc_id, 'embedding': vector}
