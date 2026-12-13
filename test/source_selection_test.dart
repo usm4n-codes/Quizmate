@@ -50,7 +50,12 @@ void main() {
       alignment: 0.5,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('source-file')),
+        matching: find.byType(DropdownButton<String>),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('failed.txt'), findsNothing);
     await tester.tap(find.text('genetics.pdf').last);

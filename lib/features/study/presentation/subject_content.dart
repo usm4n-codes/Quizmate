@@ -23,8 +23,30 @@ class SubjectContent extends StatelessWidget {
     this.generationError,
     this.onDocument,
     this.onCount,
+    this.scope = 'file',
+    this.documentIds = const {},
+    this.onScope,
+    this.onToggleDocument,
   });
   final String name;
+  final String scope;
+  final Set<String> documentIds;
+  final ValueChanged<String>? onScope, onToggleDocument;
+  bool get hasSources =>
+      ready &&
+      (scope == 'subject' ||
+          (scope == 'file' &&
+              documents.any(
+                (d) => d['status'] == 'ready' && d['id'] == documentId,
+              )) ||
+          (scope == 'selected' &&
+              documentIds.isNotEmpty &&
+              documentIds.length <= 10 &&
+              documentIds.every(
+                (id) => documents.any(
+                  (d) => d['status'] == 'ready' && d['id'] == id,
+                ),
+              )));
   final String? documentId, generationError;
   final int count;
   final ValueChanged<String?>? onDocument;
@@ -73,7 +95,7 @@ class SubjectContent extends StatelessWidget {
             if (tab == 1 && ready) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: busy == null && !loading && documentId != null
+                onPressed: busy == null && !loading && hasSources
                     ? onGenerate
                     : null,
                 icon: const Icon(Icons.auto_awesome_outlined),
@@ -295,7 +317,7 @@ class SubjectContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         const Text(
-                          'Choose a file and topic for questions grounded in your notes.',
+                          'Choose your quiz scope and a topic from your notes.',
                           style: TextStyle(
                             color: StudyStyle.muted,
                             fontSize: 13,
@@ -303,26 +325,121 @@ class SubjectContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 22),
                         DropdownButtonFormField<String>(
-                          initialValue: documentId,
+                          key: const ValueKey('quiz-scope'),
+                          initialValue: scope,
                           isExpanded: true,
                           decoration: const InputDecoration(
-                            labelText: 'Source file',
+                            labelText: 'Quiz scope',
                           ),
-                          hint: const Text('Choose a processed file'),
-                          items: documents
-                              .where((d) => d['status'] == 'ready')
-                              .map(
-                                (d) => DropdownMenuItem<String>(
-                                  value: d['id'] as String,
-                                  child: Text(
-                                    d['filename'] as String,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: busy == null ? onDocument : null,
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'file',
+                              child: Text('One file'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'selected',
+                              child: Text('Selected files'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'subject',
+                              child: Text('Whole subject'),
+                            ),
+                          ],
+                          onChanged: busy == null && onScope != null
+                              ? (value) => onScope!(value!)
+                              : null,
                         ),
+                        const SizedBox(height: 16),
+                        if (scope == 'file')
+                          DropdownButtonFormField<String>(
+                            key: const ValueKey('source-file'),
+                            initialValue: documentId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Source file',
+                            ),
+                            hint: const Text('Choose a processed file'),
+                            items: documents
+                                .where((d) => d['status'] == 'ready')
+                                .map(
+                                  (d) => DropdownMenuItem<String>(
+                                    value: d['id'] as String,
+                                    child: Text(
+                                      d['filename'] as String,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: busy == null ? onDocument : null,
+                          ),
+                        if (scope == 'selected') ...[
+                          Text(
+                            '${documentIds.length} selected · choose up to 10 files',
+                            style: const TextStyle(
+                              color: StudyStyle.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 240),
+                            child: documents.any((d) => d['status'] == 'ready')
+                                ? ListView(
+                                    shrinkWrap: true,
+                                    children: documents
+                                        .where((d) => d['status'] == 'ready')
+                                        .map((d) {
+                                          final id = d['id'] as String;
+                                          final checked = documentIds.contains(
+                                            id,
+                                          );
+                                          return CheckboxListTile(
+                                            key: ValueKey('select-$id'),
+                                            contentPadding: EdgeInsets.zero,
+                                            controlAffinity:
+                                                ListTileControlAffinity.leading,
+                                            value: checked,
+                                            title: Text(
+                                              d['filename'] as String,
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                            onChanged:
+                                                busy == null &&
+                                                    onToggleDocument != null &&
+                                                    (checked ||
+                                                        documentIds.length < 10)
+                                                ? (_) => onToggleDocument!(id)
+                                                : null,
+                                          );
+                                        })
+                                        .toList(),
+                                  )
+                                : const Text(
+                                    'No ready files. Add a file first.',
+                                  ),
+                          ),
+                        ],
+                        if (scope == 'subject')
+                          const Text(
+                            'Searches all ready files in this subject. Only passages matching your topic are used.',
+                            style: TextStyle(
+                              color: StudyStyle.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        if (scope == 'selected') ...[
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Only matching passages from these files are used. A quiz may not include every selected lecture.',
+                            style: TextStyle(
+                              color: StudyStyle.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         DropdownButtonFormField<int>(
                           initialValue: count,

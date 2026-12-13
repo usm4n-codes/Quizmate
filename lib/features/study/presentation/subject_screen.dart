@@ -33,6 +33,8 @@ class _SubjectScreenState extends State<SubjectScreen> {
   String? _generationError;
   String? _documentId;
   int _count = 5;
+  String _scope = 'file';
+  final Set<String> _documentIds = {};
   String get _path => '/api/subjects/${widget.subject['id']}';
   @override
   void initState() {
@@ -66,6 +68,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
           _documents = results[0]['documents'] as List;
           _quizzes = results[1]['quizzes'] as List;
           final ready = _documents.where((d) => d['status'] == 'ready');
+          _documentIds.removeWhere((id) => !ready.any((d) => d['id'] == id));
           if (!ready.any((d) => d['id'] == _documentId)) {
             _documentId = ready.length == 1
                 ? ready.first['id'] as String
@@ -140,8 +143,11 @@ class _SubjectScreenState extends State<SubjectScreen> {
 
   Future<void> _generate() async {
     if (_busy != null) return;
-    if (_documentId == null) {
-      setState(() => _generationError = 'Choose a source file first.');
+    if ((_scope == 'file' && _documentId == null) ||
+        (_scope == 'selected' && _documentIds.isEmpty)) {
+      setState(
+        () => _generationError = 'Choose the source files for this quiz first.',
+      );
       return;
     }
     if (_focus.text.trim().isEmpty) {
@@ -152,7 +158,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
     }
     setState(() {
       _generationError = null;
-      _busy = 'Finding passages in your selected file and creating your quiz…';
+      _busy = 'Finding passages in your quiz scope and creating your quiz…';
     });
     try {
       final result = await _api.request(
@@ -160,7 +166,9 @@ class _SubjectScreenState extends State<SubjectScreen> {
         data: {
           'focus': _focus.text.trim(),
           'count': _count,
-          'document_id': _documentId,
+          'scope': _scope,
+          if (_scope == 'file') 'document_id': _documentId,
+          if (_scope == 'selected') 'document_ids': _documentIds.toList(),
         },
       );
       if (!mounted) return;
@@ -221,6 +229,16 @@ class _SubjectScreenState extends State<SubjectScreen> {
     onUpload: _upload,
     onGenerate: _generate,
     documentId: _documentId,
+    scope: _scope,
+    documentIds: _documentIds,
+    onScope: (value) => setState(() {
+      _scope = value;
+      _generationError = null;
+    }),
+    onToggleDocument: (id) => setState(() {
+      if (!_documentIds.remove(id)) _documentIds.add(id);
+      _generationError = null;
+    }),
     count: _count,
     generationError: _generationError,
     onDocument: (value) => setState(() {

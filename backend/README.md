@@ -55,7 +55,7 @@ All protected routes use `Authorization: Bearer <Supabase session access token>`
 | GET /api/subjects/{id}/documents | Processing state and filenames |
 | POST /api/subjects/{id}/documents | Multipart `file`; synchronous processing |
 | GET /api/subjects/{id}/quizzes | Saved quiz summaries |
-| POST /api/subjects/{id}/quizzes | JSON `focus`, `count` (1–10, default 5), `document_id` (selected ready file UUID; optional only for legacy clients) |
+| POST /api/subjects/{id}/quizzes | JSON `focus`, `count` (1–10, default 5), `scope` (`file`, `selected`, `subject`) with the corresponding file selection; see below |
 | GET /api/quizzes/{id} | Questions/options and source filenames, without answers |
 | POST /api/quizzes/{id}/attempts | JSON `answers`: 0–3, or -1 to skip; score/review/sources |
 | GET /api/attempts | Latest 100 attempts for this user |
@@ -68,7 +68,7 @@ Uploads: 5 MiB, 100 pages, 40 chunks, UTF-8 TXT or text-based PDF. Chunks are up
 
 Only `ready` documents with the configured embedding model can be retrieved. RPC retrieval filters verified user and subject before cosine ranking, selects at most twelve passages with similarity >= 0.25, and sends only those passages to Gemini. This threshold is a heuristic, not a confidence probability. Generated questions must have four distinct choices, a valid answer, known source IDs, and a verbatim supporting quote. These checks do not independently establish semantic correctness. Review generated study content.
 
-Gemini transient HTTP 5xx responses are retried once; quota/configuration failures and timeouts are not automatically retried. Generation accepts 1 through the requested number of validated questions, preserving useful shorter quizzes. The UI offers 3, 5 or 10 questions and requires a source file. Selected-file retrieval checks ownership, subject, ready state and embedding model, then ranks at most 40 chunks in Python before selecting up to 12 passages; it does not filter an already limited subject-wide result. No new SQL migration is required. See [architecture](../docs/ARCHITECTURE.md).
+Gemini transient HTTP 5xx responses are retried once; quota/configuration failures and timeouts are not automatically retried. Generation accepts 1 through the requested number of validated questions, preserving useful shorter quizzes. The UI offers 3, 5 or 10 questions and an explicit quiz scope. Selected-file retrieval checks ownership, subject, ready state and embedding model, then ranks at most 40 chunks in Python before selecting up to 12 passages; it does not filter an already limited subject-wide result. No new SQL migration is required. See [architecture](../docs/ARCHITECTURE.md).
 
 On failure, documents are marked failed when possible and excluded from search. Private originals can remain. Restarting a process may leave processing records; re-upload after checking progress. No processing queue, upload retry or cleanup is implemented. A timed-out generation/attempt might already have saved, so refresh before retrying. Note content goes to Gemini; use suitable study materials for your provider account's data terms.
 
@@ -87,3 +87,11 @@ References: [Gemini embeddings](https://ai.google.dev/api/embeddings), [structur
 Apply `migrations/002_docx_uploads.sql` once in the Supabase SQL editor to allow DOCX in the existing private storage bucket. The current development bucket has already been updated through the Storage API. The migration makes this configuration reproducible for another environment; no access policies change.
 
 DOCX paragraphs and tables are extracted using Python ZIP/XML libraries, with no additional dependency. Headers, footers, text boxes and image OCR are not included. DOCX citations use logical page 1 because Word pagination depends on rendering. Legacy `.doc` files are unsupported. The 5 MiB upload and 40-chunk limits remain; expanded ZIP contents are limited to 20 MiB and the document XML to 8 MiB.
+
+
+## Quiz scope
+- One file: `{"focus":"Mitosis","count":5,"scope":"file","document_id":"FILE_UUID"}`.
+- Selected files: `{"focus":"Mitosis","count":5,"scope":"selected","document_ids":["FIRST_UUID","SECOND_UUID"]}`. Choose 1–10 unique ready files from this subject. All ownership/readiness/model checks happen before Gemini calls. Matching passages are ranked within each file and interleaved within the total 12-passage limit.
+- Whole subject: `{"focus":"Mitosis","count":5,"scope":"subject"}`. Searches all eligible ready files using the existing pgvector RPC, filtered by verified user, subject and embedding model. It is topic-based retrieval, not a guarantee of balanced coverage of every lecture.
+
+Ambiguous scope/ID combinations and empty/oversized selections return 400. A selected unowned or wrong-subject file returns 404; unready/outdated files or no matching passages return 422. No silent fallback to other files occurs. Legacy requests with `document_id` still select one file; requests with neither scope nor file IDs retain subject-wide behavior. No database migration or re-embedding is needed. Saved quizzes, server-side grading and citations use the same schema.

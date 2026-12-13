@@ -186,11 +186,33 @@ def create_app(config=None):
         count = data.get('count', 5)
         if type(count) is not int or not 1 <= count <= 10:
             raise ApiError('count must be an integer from 1 to 10.')
-        document_id = data.get('document_id')
-        if document_id is not None:
-            document_id = identifier(document_id)
+        scope = data.get('scope')
+        if scope is None:
+            if 'document_ids' in data:
+                raise ApiError('Specify scope when selecting multiple files.')
+            scope = 'file' if data.get('document_id') is not None else 'subject'
+        if scope not in ('file', 'selected', 'subject'):
+            raise ApiError('scope must be file, selected or subject.')
+        document_id = None
+        document_ids = None
+        if scope == 'file':
+            if 'document_ids' in data:
+                raise ApiError('Use document_id for a single-file quiz.')
+            document_id = identifier(data.get('document_id'))
+        elif scope == 'selected':
+            if data.get('document_id') is not None:
+                raise ApiError('Use document_ids for selected-files quizzes.')
+            ids = data.get('document_ids')
+            if not isinstance(ids, list) or not 1 <= len(ids) <= 10:
+                raise ApiError('Choose 1–10 files, or use whole subject for more lectures.')
+            document_ids = [identifier(value) for value in ids]
+            if len(set(document_ids)) != len(document_ids):
+                raise ApiError('Selected file IDs must be unique.')
+        elif data.get('document_id') is not None or 'document_ids' in data:
+            raise ApiError('Whole-subject scope cannot include file IDs.')
         sources = retrieve_sources(store, ai, g.user_id, subject_id, focus,
-                                   app.config['GEMINI_EMBEDDING_MODEL'], document_id)
+                                   app.config['GEMINI_EMBEDDING_MODEL'], document_id,
+                                   document_ids=document_ids)
         questions = ai.generate(focus, count, sources)
         quiz = store.insert('qm_quizzes', {'user_id': g.user_id, 'subject_id': subject_id,
             'title': focus, 'questions': questions, 'sources': sources})[0]
