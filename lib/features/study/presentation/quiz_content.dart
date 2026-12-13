@@ -109,6 +109,16 @@ class QuizContent extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 18),
+                  if ((quiz['source_files'] as List? ?? []).isNotEmpty) ...[
+                    Text(
+                      'Source: ${(quiz['source_files'] as List).join(', ')}',
+                      style: const TextStyle(
+                        color: StudyStyle.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   ClipRRect(
                     borderRadius: BorderRadius.circular(5),
                     child: LinearProgressIndicator(

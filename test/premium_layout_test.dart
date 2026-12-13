@@ -203,7 +203,7 @@ void main() {
           tab: 1,
           focus: focus,
           documents: const [
-            {'status': 'ready'},
+            {'id': 'doc-1', 'filename': 'biology.txt', 'status': 'ready'},
           ],
         ),
         scale: 1.3,

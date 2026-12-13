@@ -14,6 +14,7 @@ from werkzeug.utils import secure_filename
 from errors import ApiError
 from ingestion import extract_chunks
 from services import Gemini, Store
+from retrieval import retrieve_sources
 
 load_dotenv(Path(__file__).with_name('.env'))
 
@@ -41,6 +42,7 @@ def text_field(data, name, maximum):
 
 def public_quiz(quiz):
     return {k: quiz[k] for k in ('id', 'subject_id', 'title', 'created_at')} | {
+        'source_files': sorted({source['filename'] for source in quiz.get('sources', [])}),
         'questions': [{'question': q['question'], 'options': q['options']} for q in quiz['questions']]}
 
 
@@ -184,14 +186,11 @@ def create_app(config=None):
         count = data.get('count', 5)
         if type(count) is not int or not 1 <= count <= 10:
             raise ApiError('count must be an integer from 1 to 10.')
-        vector = ai.embed([focus], 'RETRIEVAL_QUERY')[0]
-        matches = store.call('POST', '/rest/v1/rpc/qm_match_chunks', data={
-            'p_user_id': g.user_id, 'p_subject_id': subject_id, 'query_embedding': vector,
-            'p_model': app.config['GEMINI_EMBEDDING_MODEL'], 'match_count': 8})
-        if not matches:
-            raise ApiError('No relevant processed notes found. Upload notes or change the focus.', 422)
-        sources = [{'id': m['id'], 'filename': m['filename'], 'page': m['page'], 'text': m['content']}
-                   for m in matches]
+        document_id = data.get('document_id')
+        if document_id is not None:
+            document_id = identifier(document_id)
+        sources = retrieve_sources(store, ai, g.user_id, subject_id, focus,
+                                   app.config['GEMINI_EMBEDDING_MODEL'], document_id)
         questions = ai.generate(focus, count, sources)
         quiz = store.insert('qm_quizzes', {'user_id': g.user_id, 'subject_id': subject_id,
             'title': focus, 'questions': questions, 'sources': sources})[0]

@@ -18,8 +18,17 @@ class SubjectContent extends StatelessWidget {
     required this.onGenerate,
     required this.onOpen,
     required this.onRefresh,
+    this.documentId,
+    this.count = 5,
+    this.generationError,
+    this.onDocument,
+    this.onCount,
   });
   final String name;
+  final String? documentId, generationError;
+  final int count;
+  final ValueChanged<String?>? onDocument;
+  final ValueChanged<int>? onCount;
   final List<dynamic> documents, quizzes;
   final bool loading;
   final String? busy, error;
@@ -64,7 +73,9 @@ class SubjectContent extends StatelessWidget {
             if (tab == 1 && ready) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: busy == null && !loading ? onGenerate : null,
+                onPressed: busy == null && !loading && documentId != null
+                    ? onGenerate
+                    : null,
                 icon: const Icon(Icons.auto_awesome_outlined),
                 label: const Text('Create practice quiz'),
               ),
@@ -284,13 +295,70 @@ class SubjectContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         const Text(
-                          'Five thoughtful questions, drawn from your own notes.',
+                          'Choose a file and topic for questions grounded in your notes.',
                           style: TextStyle(
                             color: StudyStyle.muted,
                             fontSize: 13,
                           ),
                         ),
                         const SizedBox(height: 22),
+                        DropdownButtonFormField<String>(
+                          initialValue: documentId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Source file',
+                          ),
+                          hint: const Text('Choose a processed file'),
+                          items: documents
+                              .where((d) => d['status'] == 'ready')
+                              .map(
+                                (d) => DropdownMenuItem<String>(
+                                  value: d['id'] as String,
+                                  child: Text(
+                                    d['filename'] as String,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: busy == null ? onDocument : null,
+                        ),
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<int>(
+                          initialValue: count,
+                          decoration: const InputDecoration(
+                            labelText: 'Question count',
+                          ),
+                          items: [3, 5, 10]
+                              .map(
+                                (n) => DropdownMenuItem(
+                                  value: n,
+                                  child: Text('$n questions'),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: busy == null && onCount != null
+                              ? (value) => onCount!(value!)
+                              : null,
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'If the notes support fewer questions, you will receive a shorter quiz.',
+                          style: TextStyle(
+                            color: StudyStyle.muted,
+                            fontSize: 11,
+                          ),
+                        ),
+                        if (generationError != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            generationError!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
                         TextField(
                           controller: focus,
                           maxLength: 300,

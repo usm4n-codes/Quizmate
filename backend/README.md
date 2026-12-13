@@ -45,7 +45,7 @@ LAN HTTP is enabled only in the debug Android manifest. Release builds require a
 
 ## API
 
-All protected routes use `Authorization: Bearer <Supabase session access token>`. JSON errors are `{"error":"message"}`. Invalid/expired sessions return 401, unknown or unowned resources 404, invalid inputs 400, no relevant context/invalid generated quiz 422, quotas/busy server 429, Gemini failures 502, Supabase failures/missing configuration 503.
+All protected routes use `Authorization: Bearer <Supabase session access token>`. JSON errors are `{"error":"message"}`. Invalid/expired sessions return 401, unknown or unowned resources 404, invalid inputs 400, no relevant context or blocked content 422, quotas/busy server 429, invalid/truncated Gemini output or service failures 502, Gemini timeout 504, Supabase failures/missing configuration 503.
 
 | Route | Input / result |
 | --- | --- |
@@ -55,8 +55,8 @@ All protected routes use `Authorization: Bearer <Supabase session access token>`
 | GET /api/subjects/{id}/documents | Processing state and filenames |
 | POST /api/subjects/{id}/documents | Multipart `file`; synchronous processing |
 | GET /api/subjects/{id}/quizzes | Saved quiz summaries |
-| POST /api/subjects/{id}/quizzes | JSON `focus`, `count` (1–10, default 5) |
-| GET /api/quizzes/{id} | Questions/options, without answers |
+| POST /api/subjects/{id}/quizzes | JSON `focus`, `count` (1–10, default 5), `document_id` (selected ready file UUID; optional only for legacy clients) |
+| GET /api/quizzes/{id} | Questions/options and source filenames, without answers |
 | POST /api/quizzes/{id}/attempts | JSON `answers`: 0–3, or -1 to skip; score/review/sources |
 | GET /api/attempts | Latest 100 attempts for this user |
 
@@ -66,9 +66,11 @@ Lists currently return at most 100 records. There is no deletion or pagination U
 
 Uploads: 5 MiB, 100 pages, 40 chunks, UTF-8 TXT or text-based PDF. Chunks are up to 2,000 characters with 200 overlap and retain page numbers. No OCR. Extraction and embedding are synchronous; up to two expensive requests run concurrently per process. This is a prototype concurrency bound, not a per-user rate limit or cost cap.
 
-Only `ready` documents with the configured embedding model can be retrieved. RPC retrieval filters verified user and subject before cosine ranking, selects at most eight passages with similarity >= 0.25, and sends only those passages to Gemini. This threshold is a heuristic, not a confidence probability. Generated questions must have four distinct choices, a valid answer, known source IDs, and a verbatim supporting quote. These checks do not independently establish semantic correctness. Review generated study content.
+Only `ready` documents with the configured embedding model can be retrieved. RPC retrieval filters verified user and subject before cosine ranking, selects at most twelve passages with similarity >= 0.25, and sends only those passages to Gemini. This threshold is a heuristic, not a confidence probability. Generated questions must have four distinct choices, a valid answer, known source IDs, and a verbatim supporting quote. These checks do not independently establish semantic correctness. Review generated study content.
 
-On failure, documents are marked failed when possible and excluded from search. Private originals can remain. Restarting a process may leave processing records; re-upload after checking progress. No queue, automatic retry or cleanup is implemented. A timed-out generation/attempt might already have saved, so refresh before retrying. Note content goes to Gemini; use suitable study materials for your provider account's data terms.
+Gemini transient HTTP 5xx responses are retried once; quota/configuration failures and timeouts are not automatically retried. Generation accepts 1 through the requested number of validated questions, preserving useful shorter quizzes. The UI offers 3, 5 or 10 questions and requires a source file. Selected-file retrieval checks ownership, subject, ready state and embedding model, then ranks at most 40 chunks in Python before selecting up to 12 passages; it does not filter an already limited subject-wide result. No new SQL migration is required. See [architecture](../docs/ARCHITECTURE.md).
+
+On failure, documents are marked failed when possible and excluded from search. Private originals can remain. Restarting a process may leave processing records; re-upload after checking progress. No processing queue, upload retry or cleanup is implemented. A timed-out generation/attempt might already have saved, so refresh before retrying. Note content goes to Gemini; use suitable study materials for your provider account's data terms.
 
 ## Railway later
 

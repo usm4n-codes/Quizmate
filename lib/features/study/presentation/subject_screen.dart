@@ -30,6 +30,9 @@ class _SubjectScreenState extends State<SubjectScreen> {
   String? _busy;
   String? _error;
   String? _uploadError;
+  String? _generationError;
+  String? _documentId;
+  int _count = 5;
   String get _path => '/api/subjects/${widget.subject['id']}';
   @override
   void initState() {
@@ -62,6 +65,12 @@ class _SubjectScreenState extends State<SubjectScreen> {
         setState(() {
           _documents = results[0]['documents'] as List;
           _quizzes = results[1]['quizzes'] as List;
+          final ready = _documents.where((d) => d['status'] == 'ready');
+          if (!ready.any((d) => d['id'] == _documentId)) {
+            _documentId = ready.length == 1
+                ? ready.first['id'] as String
+                : null;
+          }
         });
       }
     } catch (e) {
@@ -130,17 +139,29 @@ class _SubjectScreenState extends State<SubjectScreen> {
   }
 
   Future<void> _generate() async {
+    if (_busy != null) return;
+    if (_documentId == null) {
+      setState(() => _generationError = 'Choose a source file first.');
+      return;
+    }
     if (_focus.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter a topic from your notes.')),
       );
       return;
     }
-    setState(() => _busy = 'Finding relevant passages and creating your quiz…');
+    setState(() {
+      _generationError = null;
+      _busy = 'Finding passages in your selected file and creating your quiz…';
+    });
     try {
       final result = await _api.request(
         '$_path/quizzes',
-        data: {'focus': _focus.text.trim(), 'count': 5},
+        data: {
+          'focus': _focus.text.trim(),
+          'count': _count,
+          'document_id': _documentId,
+        },
       );
       if (!mounted) return;
       await Navigator.push(
@@ -154,8 +175,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
       if (mounted) await _load();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+        setState(() => _generationError = '$e'.replaceFirst('Exception: ', ''));
       }
     } finally {
       if (mounted) setState(() => _busy = null);
@@ -200,6 +220,14 @@ class _SubjectScreenState extends State<SubjectScreen> {
     onTab: (value) => setState(() => _tab = value),
     onUpload: _upload,
     onGenerate: _generate,
+    documentId: _documentId,
+    count: _count,
+    generationError: _generationError,
+    onDocument: (value) => setState(() {
+      _documentId = value;
+      _generationError = null;
+    }),
+    onCount: (value) => setState(() => _count = value),
     onOpen: _open,
     onRefresh: _load,
   );
