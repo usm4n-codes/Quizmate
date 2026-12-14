@@ -12,6 +12,7 @@ class QuizApi {
     Map<String, dynamic>? data,
     List<int>? fileBytes,
     String? filename,
+    String? method,
   }) async {
     final uri = Uri.tryParse(baseUrl);
     if (uri == null ||
@@ -35,7 +36,7 @@ class QuizApi {
       if (session.isExpired) session = (await auth.refreshSession()).session;
       if (session == null) throw Exception('Sign in again to continue.');
       final req = await client.openUrl(
-        data != null || fileBytes != null ? 'POST' : 'GET',
+        method ?? (data != null || fileBytes != null ? 'POST' : 'GET'),
         Uri.parse('${baseUrl.replaceFirst(RegExp(r'/+$'), '')}$path'),
       );
       req.headers.set(

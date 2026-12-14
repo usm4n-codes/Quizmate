@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/api/quiz_api.dart';
+import '../../../core/ui/confirm_delete.dart';
 import 'quiz_screen.dart';
 import 'subject_content.dart';
 
@@ -13,15 +14,17 @@ class SubjectScreen extends StatefulWidget {
     super.key,
     required this.subject,
     this.uploadOnOpen = false,
+    this.api,
   });
   final Map<String, dynamic> subject;
   final bool uploadOnOpen;
+  final QuizApi? api;
   @override
   State<SubjectScreen> createState() => _SubjectScreenState();
 }
 
 class _SubjectScreenState extends State<SubjectScreen> {
-  final _api = QuizApi();
+  late final _api = widget.api ?? QuizApi();
   final _focus = TextEditingController();
   List<dynamic> _documents = [];
   List<dynamic> _quizzes = [];
@@ -31,6 +34,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
   String? _error;
   String? _uploadError;
   String? _generationError;
+  String? _deleteError;
   String? _documentId;
   int _count = 5;
   String _scope = 'file';
@@ -57,6 +61,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _deleteError = null;
     });
     try {
       final results = await Future.wait([
@@ -67,13 +72,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
         setState(() {
           _documents = results[0]['documents'] as List;
           _quizzes = results[1]['quizzes'] as List;
-          final ready = _documents.where((d) => d['status'] == 'ready');
-          _documentIds.removeWhere((id) => !ready.any((d) => d['id'] == id));
-          if (!ready.any((d) => d['id'] == _documentId)) {
-            _documentId = ready.length == 1
-                ? ready.first['id'] as String
-                : null;
-          }
+          _syncDocumentSelection();
         });
       }
     } catch (e) {
@@ -82,6 +81,57 @@ class _SubjectScreenState extends State<SubjectScreen> {
       }
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _syncDocumentSelection() {
+    final ready = _documents.where((d) => d['status'] == 'ready');
+    _documentIds.removeWhere((id) => !ready.any((d) => d['id'] == id));
+    if (!ready.any((d) => d['id'] == _documentId)) {
+      _documentId = ready.length == 1 ? ready.first['id'] as String : null;
+    }
+  }
+
+  Future<void> _delete(Map<String, dynamic> item, {required bool file}) async {
+    if (_busy != null || _loading) return;
+    setState(() {
+      _busy = 'Confirm deletion…';
+      _deleteError = null;
+    });
+    try {
+      final label = item[file ? 'filename' : 'title'];
+      final confirmed = await confirmDelete(
+        context,
+        title: file ? 'Delete file?' : 'Delete quiz?',
+        message: file
+            ? 'Delete "$label" and its study index? Existing quizzes keep their saved source excerpts. This cannot be undone.'
+            : 'Delete "$label" and all its attempts? Your uploaded files will remain. This cannot be undone.',
+      );
+      if (!confirmed || !mounted) return;
+      setState(() => _busy = file ? 'Deleting file…' : 'Deleting quiz…');
+      await _api.request(
+        file ? '$_path/documents/${item['id']}' : '/api/quizzes/${item['id']}',
+        method: 'DELETE',
+      );
+      if (!mounted) return;
+      setState(() {
+        if (file) {
+          _documents = _documents.where((d) => d['id'] != item['id']).toList();
+          _syncDocumentSelection();
+          _generationError = null;
+        } else {
+          _quizzes = _quizzes.where((q) => q['id'] != item['id']).toList();
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(file ? 'File deleted.' : 'Quiz deleted.')),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _deleteError = '$e'.replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = null);
     }
   }
 
@@ -220,9 +270,11 @@ class _SubjectScreenState extends State<SubjectScreen> {
     quizzes: _quizzes,
     loading: _loading,
     busy: _busy,
-    error: _uploadError == null
-        ? _error
-        : 'File was not added: $_uploadError. Tap Add file to retry.',
+    error:
+        _deleteError ??
+        (_uploadError == null
+            ? _error
+            : 'File was not added: $_uploadError. Tap Add file to retry.'),
     tab: _tab,
     focus: _focus,
     onTab: (value) => setState(() => _tab = value),
@@ -248,5 +300,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
     onCount: (value) => setState(() => _count = value),
     onOpen: _open,
     onRefresh: _load,
+    onDeleteDocument: (doc) => _delete(doc, file: true),
+    onDeleteQuiz: (quiz) => _delete(quiz, file: false),
   );
 }

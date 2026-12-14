@@ -15,6 +15,7 @@ class HomeContent extends StatelessWidget {
     required this.onLogout,
     required this.onOpen,
     this.onAddFile,
+    this.onDelete,
   });
   final String email;
   final List<dynamic> subjects;
@@ -24,6 +25,7 @@ class HomeContent extends StatelessWidget {
   final VoidCallback onAdd, onLogout;
   final VoidCallback? onAddFile;
   final void Function(Map<String, dynamic>) onOpen;
+  final void Function(Map<String, dynamic>)? onDelete;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -152,9 +154,7 @@ class HomeContent extends StatelessWidget {
                       child: FilledButton.icon(
                         onPressed: saving ? null : onAdd,
                         icon: const Icon(Icons.add_rounded, size: 20),
-                        label: Text(
-                          saving ? 'Creating subject…' : 'Create a subject',
-                        ),
+                        label: Text(saving ? 'Working…' : 'Create a subject'),
                       ),
                     ),
                   ],
@@ -243,7 +243,7 @@ class HomeContent extends StatelessWidget {
                     child: Card(
                       child: InkWell(
                         borderRadius: BorderRadius.circular(22),
-                        onTap: () => onOpen(subject),
+                        onTap: saving ? null : () => onOpen(subject),
                         child: Padding(
                           padding: const EdgeInsets.all(18),
                           child: Row(
@@ -276,12 +276,21 @@ class HomeContent extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 19,
-                                color: StudyStyle.muted,
-                              ),
+                              if (onDelete != null)
+                                IconButton(
+                                  tooltip: 'Delete subject ${subject['name']}',
+                                  onPressed: saving
+                                      ? null
+                                      : () => onDelete!(subject),
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                  ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 19,
+                                ),
                             ],
                           ),
                         ),

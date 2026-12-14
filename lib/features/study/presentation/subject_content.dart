@@ -27,6 +27,8 @@ class SubjectContent extends StatelessWidget {
     this.documentIds = const {},
     this.onScope,
     this.onToggleDocument,
+    this.onDeleteDocument,
+    this.onDeleteQuiz,
   });
   final String name;
   final String scope;
@@ -60,6 +62,7 @@ class SubjectContent extends StatelessWidget {
   final VoidCallback onUpload, onGenerate;
   final ValueChanged<String> onOpen;
   final Future<void> Function() onRefresh;
+  final ValueChanged<Map<String, dynamic>>? onDeleteDocument, onDeleteQuiz;
   bool get ready => documents.any((d) => d['status'] == 'ready');
 
   @override
@@ -558,10 +561,24 @@ class SubjectContent extends StatelessWidget {
                               color: StudyStyle.muted,
                             ),
                           ),
-                          trailing: const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                          ),
+                          trailing: onDeleteQuiz == null
+                              ? const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 18,
+                                )
+                              : IconButton(
+                                  tooltip: 'Delete quiz ${quiz['title']}',
+                                  onPressed: busy == null && !loading
+                                      ? () => onDeleteQuiz!(
+                                          Map<String, dynamic>.from(
+                                            quiz as Map,
+                                          ),
+                                        )
+                                      : null,
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                  ),
+                                ),
                           onTap: busy == null
                               ? () => onOpen(quiz['id'] as String)
                               : null,
@@ -631,6 +648,16 @@ class SubjectContent extends StatelessWidget {
                 ],
               ),
             ),
+            if (onDeleteDocument != null)
+              IconButton(
+                tooltip: 'Delete file ${doc['filename']}',
+                onPressed: busy == null && !loading
+                    ? () => onDeleteDocument!(
+                        Map<String, dynamic>.from(doc as Map),
+                      )
+                    : null,
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
           ],
         ),
       ),

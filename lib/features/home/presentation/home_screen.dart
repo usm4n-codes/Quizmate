@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/api/quiz_api.dart';
+import '../../../core/ui/confirm_delete.dart';
 import '../../auth/services/auth_service.dart';
 import '../../study/presentation/subject_screen.dart';
 import 'home_content.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.email});
+  const HomeScreen({super.key, required this.email, this.api});
   final String email;
+  final QuizApi? api;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _api = QuizApi();
+  late final _api = widget.api ?? QuizApi();
   List<dynamic> _subjects = [];
   bool _loading = true;
   bool _saving = false;
@@ -87,6 +89,33 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _deleteSubject(Map<String, dynamic> subject) async {
+    if (_saving || _loading) return;
+    setState(() => _saving = true);
+    try {
+      final confirmed = await confirmDelete(
+        context,
+        title: 'Delete subject?',
+        message:
+            'Delete "${subject['name']}" and all its files, quizzes and attempts? This cannot be undone.',
+      );
+      if (!confirmed || !mounted) return;
+      await _api.request('/api/subjects/${subject['id']}', method: 'DELETE');
+      if (!mounted) return;
+      setState(() => _subjects.removeWhere((s) => s['id'] == subject['id']));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Subject deleted.')));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e'.replaceFirst('Exception: ', ''))),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -173,10 +202,13 @@ class _HomeScreenState extends State<HomeScreen> {
     loading: _loading,
     saving: _saving,
     error: _error,
-    onRefresh: _load,
+    onRefresh: () async {
+      if (!_saving) await _load();
+    },
     onAdd: _add,
     onAddFile: _addFile,
     onLogout: _logout,
     onOpen: (subject) => _openSubject(subject),
+    onDelete: _deleteSubject,
   );
 }
