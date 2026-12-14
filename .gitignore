@@ -54,3 +54,10 @@ app.*.map.json
 
 # Local emulator launch configuration
 dev-config.emulator.json
+
+# Python tooling caches and local test output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
