@@ -20,7 +20,7 @@ Gemini may return fewer questions when the passages are insufficient for the req
 
 ## Remaining constraints
 
-Uploads and generation remain synchronous, with two expensive operations per process. Processing records can survive process termination; failed uploads can leave private originals. There is no durable queue, reconciliation job, per-user quota, idempotency key, document deletion or pagination UI. A timeout after persistence can cause duplicate quizzes or attempts if retried. Address these together with durable processing jobs before multi-user production hosting. Do not add blind retries to writes.
+Uploads and generation remain synchronous, with two expensive operations per process. Processing records can survive process termination; failed uploads can leave private originals until manually deleted. There is no durable queue, reconciliation job, per-user quota, idempotency key or pagination UI. A timeout after persistence can cause duplicate quizzes or attempts if retried. Address these together with durable processing jobs before multi-user production hosting. Do not add blind retries to writes.
 
 Lists stop at 100 records; scanned PDFs need OCR; DOCX uses logical page 1. The 0.25 cosine threshold is a retrieval heuristic. Registration/recovery, offline support and Railway deployment remain separate milestones. The Android package still uses the development identifier and debug release signing; production packaging needs a separate release setup.
 
@@ -31,3 +31,11 @@ Run backend unittest discovery, Flutter analysis and widget tests. Live setup ch
 ## Scope API compatibility
 
 New clients send `scope`: `file` with `document_id`, `selected` with a unique `document_ids` list of 1–10 UUIDs, or `subject` with no file IDs. Ambiguous combinations fail before AI calls. Legacy `document_id` requests still select one file; legacy requests without any file selection retain subject-wide retrieval. An empty selected-files list never expands into a subject search. The existing database schema, embeddings and saved quizzes are retained. No migration is required. The source filename list reflects passages actually retrieved; it is not a promise of complete lecture coverage.
+
+## Deletion
+
+Authenticated DELETE routes verify ownership before touching data. File deletion removes the private original via the Storage API, then deletes the document row; existing foreign keys cascade its chunks. Saved quizzes retain source snapshots, explanations and attempts. Quiz deletion cascades its attempts but preserves files. Subject deletion enumerates all document pages, removes the originals in batches of 100, then deletes the subject; existing composite foreign keys cascade its documents, chunks, quizzes and attempts. No migration is required.
+
+Storage is removed first so database rows still identify files if storage cleanup fails. A storage or database failure returns an error and keeps the UI item visible for refresh/retry. These systems do not share a transaction: after partial cleanup or a database failure, some originals may already be gone. The remaining records retain the exact paths for an explicit retry; already-missing objects are safe to remove again. A timeout may have completed deletion, so refresh before retrying. Quizzes remain usable from their saved source snapshots.
+
+A process-local per-user/subject mutation gate rejects conflicting upload, generation, submission and deletion with HTTP 409; it releases on success and failure and does not accumulate inactive subject locks. The supported Waitress process and single Gunicorn worker use this gate. Before using multiple workers/replicas, replace it with database-coordinated lifecycle handling and a durable cleanup queue. No automatic write retries are added.

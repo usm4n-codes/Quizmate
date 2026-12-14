@@ -59,8 +59,11 @@ All protected routes use `Authorization: Bearer <Supabase session access token>`
 | GET /api/quizzes/{id} | Questions/options and source filenames, without answers |
 | POST /api/quizzes/{id}/attempts | JSON `answers`: 0–3, or -1 to skip; score/review/sources |
 | GET /api/attempts | Latest 100 attempts for this user |
+| DELETE /api/subjects/{id} | Remove subject, its stored files, chunks, quizzes and attempts |
+| DELETE /api/subjects/{id}/documents/{document_id} | Remove one original and its indexed chunks; retain saved quizzes |
+| DELETE /api/quizzes/{id} | Remove one quiz and its attempts; retain uploaded files |
 
-Lists currently return at most 100 records. There is no deletion or pagination UI yet.
+Lists currently return at most 100 records. Delete buttons are available for subjects on Home and files/quizzes on their respective tabs, with confirmation of what will be removed. Subject deletion enumerates all document pages, including files beyond the first 100. Pagination UI remains future work.
 
 ## RAG behavior and limits
 
@@ -70,7 +73,9 @@ Only `ready` documents with the configured embedding model can be retrieved. RPC
 
 Gemini transient HTTP 5xx responses are retried once; quota/configuration failures and timeouts are not automatically retried. Generation accepts 1 through the requested number of validated questions, preserving useful shorter quizzes. The UI offers 3, 5 or 10 questions and an explicit quiz scope. Selected-file retrieval checks ownership, subject, ready state and embedding model, then ranks at most 40 chunks in Python before selecting up to 12 passages; it does not filter an already limited subject-wide result. No new SQL migration is required. See [architecture](../docs/ARCHITECTURE.md).
 
-On failure, documents are marked failed when possible and excluded from search. Private originals can remain. Restarting a process may leave processing records; re-upload after checking progress. No processing queue, upload retry or cleanup is implemented. A timed-out generation/attempt might already have saved, so refresh before retrying. Note content goes to Gemini; use suitable study materials for your provider account's data terms.
+On failure, documents are marked failed when possible and excluded from search. Private originals can remain until the file or subject is deleted. Restarting a process may leave processing records; refresh before deleting or re-uploading. No processing queue, automatic upload retry or automatic reconciliation is implemented. A timed-out generation/attempt might already have saved, so refresh before retrying. Note content goes to Gemini; use suitable study materials for your provider account's data terms.
+
+Deletion returns `{"deleted": true}` only after cleanup succeeds. All database deletes filter the verified user and resource ID. Storage uses exact server-owned paths through the [Supabase Storage removal API](https://supabase.com/docs/guides/storage/management/delete-objects); SQL is not used to delete storage objects. HTTP 409 means another mutation in the same subject is in progress. Storage cleanup precedes database deletion; these are not atomic across services, and partial failure can remove some originals while retaining their database records for retry. Refresh after a timeout before retrying. See [deletion architecture](../docs/ARCHITECTURE.md#deletion) for concurrency and hosting limits.
 
 ## Railway later
 

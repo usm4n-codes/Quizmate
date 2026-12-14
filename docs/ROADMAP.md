@@ -65,3 +65,12 @@ User reports the local emulator upload, generation and quiz flow worked. Refresh
 - Removed the obsolete Render blueprint. Supabase remains the durable platform; local API hosting continues, with Railway planned later. See DEPLOYMENT.md.
 - Documented the active project structure and ignored Python tooling caches. Historical workspace copies are archived separately; the local supervisor remains available.
 - Validation: backend unit tests, Flutter analysis and Flutter widget tests passed during cleanup. No production deployment or new live-provider verification is claimed.
+
+
+## Delete subjects, files and quizzes (2026-12-14)
+- Added authenticated, owner-filtered DELETE routes for subjects, documents and quizzes. File/subject cleanup uses exact owned Storage paths before database deletion. Existing cascade constraints remove dependent chunks and attempts; no migration is required.
+- Subject deletion visits all document pages, including more than 100 files. File deletion preserves saved quiz source snapshots and attempts. Quiz deletion preserves uploaded files. Subject deletion removes its files, quizzes and attempts.
+- Added labeled delete buttons and explicit confirmation dialogs on Home, Notes and Quizzes. Cancel sends no deletion; failures retain the item, and successful file deletion removes stale quiz-source selections. Duplicate actions are disabled while deletion is pending.
+- A per-user/subject mutation gate rejects overlapping upload, generation, submission or deletion with HTTP 409 in the supported single-process server. Distributed lifecycle coordination and durable cleanup remain prerequisites for multiple API workers/replicas.
+- Verification: 50 backend unit tests with mocked providers, 15 Flutter tests, clean Flutter analysis and whitespace checks, and a successful Android armeabi-v7a debug build. The APK installed on the connected tablet with existing app data retained. The local backend was restarted, returned healthy, and rejected unauthenticated requests to all three DELETE routes with 401 without touching user data.
+- Real authenticated deletion against Supabase and manual tablet confirmation remain separate end-to-end checks. Storage/database deletion is not a shared transaction; partial failures retain database paths for refresh and explicit retry. Supabase remains the durable platform; Railway hosting remains a later stage.
