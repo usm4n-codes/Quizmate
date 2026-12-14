@@ -1,0 +1,5 @@
+{
+  "BACKEND_URL": "https://quizmate-backend-production.up.railway.app",
+  "SUPABASE_URL": "https://YOUR_PROJECT.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "YOUR_PUBLISHABLE_KEY"
+}

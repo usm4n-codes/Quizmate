@@ -19,7 +19,7 @@ class QuizApi {
         !uri.hasAuthority ||
         !['http', 'https'].contains(uri.scheme)) {
       throw Exception(
-        'Set BACKEND_URL to your laptop address, e.g. http://192.168.1.10:5000.',
+        'Set BACKEND_URL to a valid API address, e.g. https://your-service.up.railway.app.',
       );
     }
     if (uri.scheme == 'http' && const bool.fromEnvironment('dart.vm.product')) {
@@ -77,7 +77,7 @@ class QuizApi {
       return decoded;
     } on SocketException {
       throw Exception(
-        'Cannot reach your laptop. Check Wi-Fi, backend address and firewall.',
+        'Cannot reach the server. Check your internet connection and backend address.',
       );
     } on TimeoutException {
       throw Exception(
