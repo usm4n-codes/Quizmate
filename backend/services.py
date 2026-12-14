@@ -53,6 +53,25 @@ class Store:
         return self.call('PATCH', '/rest/v1/' + table,
                          params={'user_id': 'eq.' + user_id, 'id': 'eq.' + row_id}, data=data)
 
+    def delete(self, table, user_id, row_id):
+        return self.call('DELETE', '/rest/v1/' + table,
+                         params={'user_id': 'eq.' + user_id, 'id': 'eq.' + row_id})
+
+    def remove_originals(self, user_id, documents):
+        # Delete via Storage's API, never by deleting storage.objects SQL rows.
+        # Validate every path before making any destructive request.
+        paths = []
+        for document in documents:
+            name = document['filename']
+            expected = f"{user_id}/{document['id']}/{name}"
+            if (document['user_id'] != user_id or not name or '/' in name or '\\' in name or
+                    name in ('.', '..') or document['storage_path'] != expected):
+                raise ApiError('File storage ownership is inconsistent. Contact support.', 503)
+            paths.append(expected)
+        for offset in range(0, len(paths), 100):
+            self.call('DELETE', '/storage/v1/object/quizmate-notes',
+                      data={'prefixes': paths[offset:offset + 100]})
+
 
 class Gemini:
     def __init__(self, config):

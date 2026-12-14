@@ -63,6 +63,8 @@ def create_app(config=None):
     store = app.config.get('STORE') or Store(app.config)
     ai = app.config.get('AI') or Gemini(app.config)
     slots = threading.BoundedSemaphore(2)
+    active_subjects = set()
+    mutation_guard = threading.Lock()
 
     def authenticated(fn):
         @wraps(fn)
@@ -102,6 +104,26 @@ def create_app(config=None):
                 slots.release()
         return wrapped
 
+    def subject_mutation(fn):
+        """Prevent delete/write races in the supported single-process API."""
+        @wraps(fn)
+        def wrapped(*args, **kwargs):
+            subject_id = kwargs.get('subject_id')
+            if subject_id is None:
+                quiz = store.one('qm_quizzes', g.user_id, identifier(kwargs['quiz_id']))
+                subject_id = quiz['subject_id']
+            key = (g.user_id, identifier(subject_id))
+            with mutation_guard:
+                if key in active_subjects:
+                    raise ApiError('This subject is busy. Wait for the current operation, then retry.', 409)
+                active_subjects.add(key)
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                with mutation_guard:
+                    active_subjects.remove(key)
+        return wrapped
+
     @app.get('/api/health')
     def health():
         return jsonify(status='ok', service='quizmate-backend')
@@ -128,8 +150,44 @@ def create_app(config=None):
             subject_id='eq.' + subject_id, order='created_at.desc', limit='100',
             select='id,subject_id,filename,status,chunk_count,error,created_at'))
 
+    @app.delete('/api/subjects/<subject_id>')
+    @authenticated
+    @subject_mutation
+    def delete_subject(subject_id):
+        subject_id = identifier(subject_id)
+        store.one('qm_subjects', g.user_id, subject_id)
+        # The library UI stops at 100 rows, but deletion must visit every file.
+        documents = []
+        offset = 0
+        while True:
+            page = store.rows('qm_documents', g.user_id, subject_id='eq.' + subject_id,
+                              order='id.asc', limit='100', offset=str(offset))
+            documents.extend(page)
+            if len(page) < 100:
+                break
+            offset += len(page)
+        store.remove_originals(g.user_id, documents)
+        # Existing composite foreign keys cascade documents/chunks/quizzes/attempts.
+        store.delete('qm_subjects', g.user_id, subject_id)
+        return jsonify(deleted=True)
+
+    @app.delete('/api/subjects/<subject_id>/documents/<document_id>')
+    @authenticated
+    @subject_mutation
+    def delete_document(subject_id, document_id):
+        subject_id, document_id = identifier(subject_id), identifier(document_id)
+        store.one('qm_subjects', g.user_id, subject_id)
+        document = store.one('qm_documents', g.user_id, document_id)
+        if document['subject_id'] != subject_id:
+            raise ApiError('File not found in this subject.', 404)
+        store.remove_originals(g.user_id, [document])
+        # Chunks cascade; saved quizzes retain their independent source snapshots.
+        store.delete('qm_documents', g.user_id, document_id)
+        return jsonify(deleted=True)
+
     @app.post('/api/subjects/<subject_id>/documents')
     @authenticated
+    @subject_mutation
     @bounded
     def upload(subject_id):
         subject_id = identifier(subject_id)
@@ -177,10 +235,12 @@ def create_app(config=None):
         if request.method == 'GET':
             return jsonify(quizzes=store.rows('qm_quizzes', g.user_id, subject_id='eq.' + subject_id,
                 select='id,subject_id,title,created_at', order='created_at.desc', limit='100'))
-        return generate_quiz(subject_id)
+        return generate_quiz(subject_id=subject_id)
 
+    @subject_mutation
     @bounded
     def generate_quiz(subject_id):
+        store.one('qm_subjects', g.user_id, subject_id)
         data = body()
         focus = text_field(data, 'focus', 300)
         count = data.get('count', 5)
@@ -223,8 +283,18 @@ def create_app(config=None):
     def quiz_detail(quiz_id):
         return jsonify(quiz=public_quiz(store.one('qm_quizzes', g.user_id, identifier(quiz_id))))
 
+    @app.delete('/api/quizzes/<quiz_id>')
+    @authenticated
+    @subject_mutation
+    def delete_quiz(quiz_id):
+        quiz_id = identifier(quiz_id)
+        store.one('qm_quizzes', g.user_id, quiz_id)
+        store.delete('qm_quizzes', g.user_id, quiz_id)
+        return jsonify(deleted=True)
+
     @app.post('/api/quizzes/<quiz_id>/attempts')
     @authenticated
+    @subject_mutation
     def submit(quiz_id):
         quiz = store.one('qm_quizzes', g.user_id, identifier(quiz_id))
         answers = body().get('answers')
