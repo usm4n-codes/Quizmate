@@ -32,12 +32,14 @@ class _AuthGateState extends State<AuthGate> {
             : _authService.currentSession;
 
         if (session == null) {
-          return const LoginScreen();
+          return LoginScreen(
+            callbackError: snapshot.hasError
+                ? 'Sign-in could not be completed. Please try again.'
+                : null,
+          );
         }
 
-        return HomeScreen(
-          email: session.user.email ?? 'QuizMate user',
-        );
+        return HomeScreen(email: session.user.email ?? 'QuizMate user');
       },
     );
   }

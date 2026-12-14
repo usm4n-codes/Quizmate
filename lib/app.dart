@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/ui/study_style.dart';
-import 'features/auth/presentation/auth_gate.dart';
+import 'features/startup/presentation/startup_screen.dart';
 
 class QuizMateApp extends StatelessWidget {
   const QuizMateApp({super.key});
@@ -10,6 +10,6 @@ class QuizMateApp extends StatelessWidget {
     title: 'QuizMate',
     debugShowCheckedModeBanner: false,
     theme: StudyStyle.theme(),
-    home: const AuthGate(),
+    home: const StartupScreen(),
   );
 }
