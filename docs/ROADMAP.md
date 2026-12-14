@@ -58,3 +58,10 @@ User reports the local emulator upload, generation and quiz flow worked. Refresh
 - Whole-subject search is topic based; neither scope promises that every selected lecture contributes a question. The UI explains this distinction.
 - Validation: 37 backend tests passed with mocked providers, ten Flutter tests passed, and Flutter analysis is clean. New coverage includes ownership rejection before AI calls, exact scope routing, legacy requests, invalid scope combinations, context limits, no fallback outside selected files and scope-switching UI state.
 - Final verification in the Android Studio checkout: all 37 backend tests and ten Flutter tests passed; analysis and whitespace checks were clean; the 32-bit Android debug APK built, installed with existing data retained, and launched. The restarted local backend returned healthy. A live Gemini test retrieved two synthetic lectures and generated three citation/evidence-validated questions without Supabase writes. Full manual quiz interaction on the tablet has not been claimed.
+
+
+## Repository cleanup (2026-12-14)
+- Removed the unused Cupertino icon dependency and Flutter template comments; retained application features, both platform projects and the lockfile.
+- Removed the obsolete Render blueprint. Supabase remains the durable platform; local API hosting continues, with Railway planned later. See DEPLOYMENT.md.
+- Documented the active project structure and ignored Python tooling caches. Historical workspace copies are archived separately; the local supervisor remains available.
+- Validation: backend unit tests, Flutter analysis and Flutter widget tests passed during cleanup. No production deployment or new live-provider verification is claimed.
