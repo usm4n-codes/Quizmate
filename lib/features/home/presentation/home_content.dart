@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/ui/study_style.dart';
+import '../../../core/ui/quizmate_logo.dart';
 
 class HomeContent extends StatelessWidget {
   const HomeContent({
@@ -34,7 +35,7 @@ class HomeContent extends StatelessWidget {
       titleSpacing: 24,
       title: const Row(
         children: [
-          StudyIcon(Icons.auto_stories_rounded, size: 36),
+          QuizMateLogo(size: 40),
           SizedBox(width: 10),
           Text(
             'QuizMate',
