@@ -2,6 +2,32 @@
 import re
 
 
+_LIGATURES = str.maketrans({
+    '\ufb00': 'ff', '\ufb01': 'fi', '\ufb02': 'fl', '\ufb03': 'ffi',
+    '\ufb04': 'ffl', '\ufb05': 'st', '\ufb06': 'st',
+})
+
+
+def _source_quote(evidence, text):
+    # Expand PDF typography only, not arbitrary compatibility characters such
+    # as superscripts that can change the meaning of programming expressions.
+    expanded, offsets = [], []
+    for index, character in enumerate(text):
+        replacement = character.translate(_LIGATURES)
+        expanded.append(replacement)
+        offsets.extend([index] * len(replacement))
+    pattern = r'\s+'.join(re.escape(word) for word in evidence.translate(_LIGATURES).split())
+    for match in re.finditer(pattern, ''.join(expanded)):
+        start, end = match.span()
+        # Do not accept a quote that includes only part of an expanded glyph.
+        if start and offsets[start] == offsets[start - 1]:
+            continue
+        if end < len(offsets) and offsets[end] == offsets[end - 1]:
+            continue
+        return text[offsets[start]:offsets[end - 1] + 1]
+    return None
+
+
 def validate_questions(payload, count, sources):
     if not isinstance(payload, dict):
         raise ValueError('Invalid quiz object')
@@ -33,12 +59,11 @@ def validate_questions(payload, count, sources):
         evidence = q['evidence'].strip()
         if len(evidence) < 12:
             raise ValueError('Unsupported evidence')
-        # PDF extraction wraps lines. Accept whitespace-only differences, then
-        # retain the exact original source span for the saved review evidence.
-        pattern = r'\s+'.join(re.escape(word) for word in evidence.split())
-        match = next((match for i in ids
-                      if (match := re.search(pattern, by_id[i]['text']))), None)
-        if match is None:
+        # Accept line wrapping and Latin ligatures, then retain the exact
+        # original source span for the saved review evidence.
+        quote = next((quote for i in ids
+                      if (quote := _source_quote(evidence, by_id[i]['text'])) is not None), None)
+        if quote is None:
             raise ValueError('Unsupported evidence')
-        q['evidence'] = match.group(0)
+        q['evidence'] = quote
     return questions

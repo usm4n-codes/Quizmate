@@ -25,6 +25,25 @@ class EvidenceWhitespaceTests(unittest.TestCase):
                 validate_questions({'questions': [self.question(evidence)]}, 1,
                                    [{'id': 'source', 'text': text}])
 
+    def test_public_python_pdf_ligatures_preserve_exact_source(self):
+        text = ('In Python, a variable is de\ufb01ned\n'
+                'by the \ufb01rst assignment to that variable, the \ufb01rst time you put something into it.')
+        evidence = ('In Python, a variable is defined by the first assignment to that variable, '
+                    'the first time you put something into it.')
+        result = validate_questions({'questions': [self.question(evidence)]}, 1,
+                                    [{'id': 'source', 'text': text}])
+        self.assertEqual(result[0]['evidence'], text)
+
+    def test_math_compatibility_characters_are_not_normalized(self):
+        with self.assertRaises(ValueError):
+            validate_questions({'questions': [self.question('The expression x2 is shown here.')]}, 1,
+                               [{'id': 'source', 'text': 'The expression x\u00b2 is shown here.'}])
+
+    def test_partial_ligature_is_not_a_quote(self):
+        with self.assertRaises(ValueError):
+            validate_questions({'questions': [self.question('Assignment uses f')]}, 1,
+                               [{'id': 'source', 'text': 'Assignment uses \ufb01.'}])
+
     def test_evidence_cannot_cross_sources(self):
         with self.assertRaises(ValueError):
             validate_questions({'questions': [self.question(
