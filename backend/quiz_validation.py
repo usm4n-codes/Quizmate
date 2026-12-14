@@ -1,4 +1,5 @@
 """Validate generated questions before persistence; no provider or HTTP dependencies."""
+import re
 
 
 def validate_questions(payload, count, sources):
@@ -29,6 +30,15 @@ def validate_questions(payload, count, sources):
         ids = q.get('source_ids')
         if not isinstance(ids, list) or not ids or any(not isinstance(i, str) or i not in by_id for i in ids):
             raise ValueError('Invalid sources')
-        if len(q['evidence'].strip()) < 12 or not any(q['evidence'] in by_id[i]['text'] for i in ids):
+        evidence = q['evidence'].strip()
+        if len(evidence) < 12:
             raise ValueError('Unsupported evidence')
+        # PDF extraction wraps lines. Accept whitespace-only differences, then
+        # retain the exact original source span for the saved review evidence.
+        pattern = r'\s+'.join(re.escape(word) for word in evidence.split())
+        match = next((match for i in ids
+                      if (match := re.search(pattern, by_id[i]['text']))), None)
+        if match is None:
+            raise ValueError('Unsupported evidence')
+        q['evidence'] = match.group(0)
     return questions
