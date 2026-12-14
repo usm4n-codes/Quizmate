@@ -1,6 +1,6 @@
-# Local QuizMate RAG backend
+# QuizMate RAG backend
 
-Flask runs on your laptop; Supabase provides existing authentication, private Storage and Postgres/pgvector. Gemini embeds passages and generates source-grounded quizzes. Internet is required even though the API is local.
+Flask runs on Railway (or on your laptop for local development); Supabase provides existing authentication, private Storage and Postgres/pgvector. Gemini embeds passages and generates source-grounded quizzes. Internet is required even though the API is local.
 
 ## One-time setup
 
@@ -77,9 +77,9 @@ On failure, documents are marked failed when possible and excluded from search. 
 
 Deletion returns `{"deleted": true}` only after cleanup succeeds. All database deletes filter the verified user and resource ID. Storage uses exact server-owned paths through the [Supabase Storage removal API](https://supabase.com/docs/guides/storage/management/delete-objects); SQL is not used to delete storage objects. HTTP 409 means another mutation in the same subject is in progress. Storage cleanup precedes database deletion; these are not atomic across services, and partial failure can remove some originals while retaining their database records for retry. Refresh after a timeout before retrying. See [deletion architecture](../docs/ARCHITECTURE.md#deletion) for concurrency and hosting limits.
 
-## Railway later
+## Railway hosting
 
-Set Railway's service root to `backend`, install `requirements.txt`, and use the `Procfile` command. Configure the same environment variables in Railway. Supabase holds persistent data; this API requires no persistent local disk. Update Flutter's `BACKEND_URL` to the Railway HTTPS URL and rebuild. `PORT` comes from Railway. Synchronous uploads can exceed host/proxy timeouts; add a durable job worker before promising large or background uploads. Railway has not been deployed or verified here.
+Set Railway's service root to `backend`, install `requirements.txt`, and use the `Procfile` command. Configure the same environment variables in Railway. Supabase holds persistent data; this API requires no persistent local disk. Update Flutter's `BACKEND_URL` to the Railway HTTPS URL and rebuild. `PORT` comes from Railway. Synchronous uploads can exceed host/proxy timeouts; add a durable job worker before promising large or background uploads. The user has now deployed the service at https://quizmate-backend-production.up.railway.app. Public health and unauthenticated access checks passed; the full authenticated cloud flow remains to be verified. See [current deployment](../docs/DEPLOYMENT.md).
 
 ## Validation
 

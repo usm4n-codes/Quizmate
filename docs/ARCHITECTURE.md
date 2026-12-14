@@ -1,6 +1,6 @@
 # QuizMate architecture
 
-The supported runtime is Flutter Android → local Flask API → Supabase and Gemini. Supabase Auth provides the session token. Flutter never receives the service key or Gemini key.
+The current runtime is Flutter Android → Railway Flask API → Supabase and Gemini; the local Flask API remains a development fallback. Supabase Auth provides the session token. Flutter never receives the service key or Gemini key.
 
 ## Responsibilities
 
@@ -22,7 +22,7 @@ Gemini may return fewer questions when the passages are insufficient for the req
 
 Uploads and generation remain synchronous, with two expensive operations per process. Processing records can survive process termination; failed uploads can leave private originals until manually deleted. There is no durable queue, reconciliation job, per-user quota, idempotency key or pagination UI. A timeout after persistence can cause duplicate quizzes or attempts if retried. Address these together with durable processing jobs before multi-user production hosting. Do not add blind retries to writes.
 
-Lists stop at 100 records; scanned PDFs need OCR; DOCX uses logical page 1. The 0.25 cosine threshold is a retrieval heuristic. Email registration and Google OAuth are implemented in Flutter; provider configuration and real account flows need live verification. Password recovery, offline support and Railway deployment remain separate milestones. The Android package still uses the development identifier and debug release signing; production packaging needs a separate release setup.
+Lists stop at 100 records; scanned PDFs need OCR; DOCX uses logical page 1. The 0.25 cosine threshold is a retrieval heuristic. Email registration and Google OAuth are implemented in Flutter; provider configuration and real account flows need live verification. Password recovery, offline support and production hardening remain separate milestones; Railway is deployed with cloud end-to-end verification pending. The Android package still uses the development identifier and debug release signing; production packaging needs a separate release setup.
 
 ## Verification
 

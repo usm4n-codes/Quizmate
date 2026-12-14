@@ -1,8 +1,8 @@
 # QuizMate progress
 
-Updated: 2026-12-11.
+Updated: 2026-12-15.
 
-User decision: run the API on the laptop now, connect Android over local Wi-Fi, deploy to Railway later. Supersedes the earlier AWS deployment plan.
+Current stage: the user deployed Flask on Railway at https://quizmate-backend-production.up.railway.app. Supabase remains the durable platform; the laptop API/LAN workflow remains a development fallback. This supersedes earlier local-first, Railway-later and AWS deployment plans. Earlier dated sections below record historical milestones.
 
 Implemented locally:
 - Existing Supabase login/session/logout retained.
@@ -83,3 +83,11 @@ User reports the local emulator upload, generation and quiz flow worked. Refresh
 - Read-only live auth settings showed registration/email enabled, confirmation required and Google disabled. The user confirmed Google Cloud OAuth was not yet configured and requested setup steps. AUTH_SETUP.md provides the exact Google and mobile redirect URLs, test-user setup and SMTP requirements. Provider credentials/settings and verification policy were not changed.
 - Verification: 50 backend unit tests with mocked providers, 24 Flutter tests including mocked authentication and startup failure/retry, clean analysis, and whitespace checks. Sign-in, sign-up and splash fixtures were rendered and inspected. The armeabi-v7a Android debug APK built and installed on the tablet with app data retained; a harmless callback URL resolved to the running QuizMate activity without creating an account or changing authentication.
 - Live email registration/delivery, Google consent/new-account/returning-user flows and iOS builds remain unverified. Google must be enabled/configured before a live login can complete. Supabase remains the account/storage/database platform; Railway hosting is still a later stage.
+
+
+## Railway client cutover (2026-12-15)
+- Verified the user-provided public API: `/api/health` returned HTTP 200 with `status=ok`/`service=quizmate-backend`; unauthenticated `/api/subjects` returned HTTP 401. No real user data was changed by these checks.
+- Switched ignored `dev-config.json` to the Railway HTTPS base URL while retaining the existing Supabase client settings. Archived the previous local configuration outside Git. Added a placeholder-only Railway client example and retained local/emulator configurations and explicit LAN overrides.
+- Updated connection messages to refer to the server/internet rather than requiring the laptop. Updated the hosting guide, README, backend guide, architecture and agent guidance for the deployed stage. Google/Supabase callback URLs and all stored data remain unchanged.
+- Validation: 50 backend unit tests (mocked providers), 24 Flutter tests, clean Flutter analysis and whitespace checks; the armeabi-v7a debug APK built successfully and installed on the connected tablet with app data retained. Public backend checks verify availability and authentication protection, not real authenticated upload/generation/scoring/deletion or two-user isolation.
+- Remaining verification: unplug USB, use an internet connection independent of the laptop, and complete a quiz from uploaded notes plus disposable deletion/isolation tests. Keep one API worker/replica; background jobs, quotas, idempotency and distributed cleanup remain production-hardening tasks.

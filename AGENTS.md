@@ -1,6 +1,6 @@
 # QuizMate guidance
 
-- Current direction: local Flask API on the laptop, Flutter Android over Wi-Fi, Railway later. Read docs/ROADMAP.md.
+- Current direction: Flutter Android uses the Railway Flask API at https://quizmate-backend-production.up.railway.app. Supabase remains Auth/Storage/Postgres and Gemini provides embeddings/generation. Local Flask/LAN remains available for development. Read docs/ROADMAP.md.
 - Supabase Auth already exists. Verify session access tokens server-side; enforce resource ownership in every data route. No shared APK tokens.
 - RAG is central: PDF/TXT -> overlapping chunks -> Gemini document embeddings -> Supabase pgvector -> subject/user-scoped retrieval -> grounded quizzes with source excerpts -> server-scored attempts.
 - Supabase Storage/Postgres hold durable data. The service-role and Gemini keys belong only in backend/.env or hosting environment variables, never Flutter.
