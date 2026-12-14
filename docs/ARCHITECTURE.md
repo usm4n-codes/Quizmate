@@ -22,7 +22,7 @@ Gemini may return fewer questions when the passages are insufficient for the req
 
 Uploads and generation remain synchronous, with two expensive operations per process. Processing records can survive process termination; failed uploads can leave private originals until manually deleted. There is no durable queue, reconciliation job, per-user quota, idempotency key or pagination UI. A timeout after persistence can cause duplicate quizzes or attempts if retried. Address these together with durable processing jobs before multi-user production hosting. Do not add blind retries to writes.
 
-Lists stop at 100 records; scanned PDFs need OCR; DOCX uses logical page 1. The 0.25 cosine threshold is a retrieval heuristic. Registration/recovery, offline support and Railway deployment remain separate milestones. The Android package still uses the development identifier and debug release signing; production packaging needs a separate release setup.
+Lists stop at 100 records; scanned PDFs need OCR; DOCX uses logical page 1. The 0.25 cosine threshold is a retrieval heuristic. Email registration and Google OAuth are implemented in Flutter; provider configuration and real account flows need live verification. Password recovery, offline support and Railway deployment remain separate milestones. The Android package still uses the development identifier and debug release signing; production packaging needs a separate release setup.
 
 ## Verification
 
@@ -39,3 +39,10 @@ Authenticated DELETE routes verify ownership before touching data. File deletion
 Storage is removed first so database rows still identify files if storage cleanup fails. A storage or database failure returns an error and keeps the UI item visible for refresh/retry. These systems do not share a transaction: after partial cleanup or a database failure, some originals may already be gone. The remaining records retain the exact paths for an explicit retry; already-missing objects are safe to remove again. A timeout may have completed deletion, so refresh before retrying. Quizzes remain usable from their saved source snapshots.
 
 A process-local per-user/subject mutation gate rejects conflicting upload, generation, submission and deletion with HTTP 409; it releases on success and failure and does not accumulate inactive subject locks. The supported Waitress process and single Gunicorn worker use this gate. Before using multiple workers/replicas, replace it with database-coordinated lifecycle handling and a durable cleanup queue. No automatic write retries are added.
+
+
+## Authentication and startup
+
+Email sign-up and sign-in use Supabase Auth directly. New email accounts may need confirmation; no session is assumed from a user object alone. Google uses browser-based OAuth with PKCE and `com.quizmate.app://auth/callback`, registered in Android/iOS and the Supabase redirect allowlist. The same Google flow registers new users or opens existing accounts. Only Supabase auth-state events open Home; browser launch does not imply authentication. Callback errors remain visible on the auth screen. Backend token verification and ownership checks are unchanged.
+
+Native launcher/splash assets share the QuizMate logo with Flutter. The Flutter startup screen waits for Supabase initialization, displays a retry action on failure, and introduces no artificial delay. Supabase debug logging is disabled to keep callback details out of logs. Google provider credentials and SMTP settings stay in Supabase, never in the APK. See AUTH_SETUP.md for the external setup and remaining real-device checks.

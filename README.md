@@ -29,3 +29,10 @@ Keep `pubspec.lock`, SQL migrations, tests, local configuration and the backend 
 ## Verification
 
 Run `python -m unittest discover -s backend -v`, `flutter analyze`, and `flutter test`. Backend unit tests use mocked providers; real tablet/provider checks are separate.
+
+
+## Accounts and branding
+
+The app supports email sign-up/sign-in and Continue with Google. Follow [authentication setup](docs/AUTH_SETUP.md) to configure the Google OAuth provider, mobile redirect allowlist and confirmation-email delivery in Supabase. Google was disabled during implementation and requires this external setup before live use. These settings are independent of local versus Railway API hosting.
+
+The QuizMate logo, launcher icons and native/Flutter splash screens share the same artwork. See [branding sources and regeneration](docs/BRANDING.md). The native icon/splash generators are development tools only.
